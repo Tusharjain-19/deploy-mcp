@@ -9,8 +9,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "build:website": "npm --prefix ../website run build",
-    "build:all": "tsc && npm --prefix ../website run build",
+    "build:website": "npm --prefix website run build",
+    "build:all": "tsc && npm --prefix website run build",
     "dev": "tsx src/index.ts",
     "setup": "tsx src/cli/index.ts setup",
     "deploy": "tsx src/cli/index.ts deploy",

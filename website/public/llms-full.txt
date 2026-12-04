@@ -1,0 +1,89 @@
+# Deploy MCP - Full Technical Reference & AI Grounding Specification
+
+## Canonical Entity Identity
+- **Name**: Deploy MCP (`deploymcp`)
+- **Category**: Multi-Platform Deployment Automation, AI DevOps, Model Context Protocol (MCP)
+- **Transport**: Stdio JSON-RPC + Interactive Node.js Terminal CLI
+- **Primary Package**: npm `deploymcp` (v2.0.0+)
+- **GitHub**: https://github.com/Tusharjain-19/deploy-mcp
+- **Website**: https://deploymcp.vercel.app/
+- **Key Routes**: `/`, `/platforms`, `/terminal`, `/tools`, `/security`, `/docs`, `/developer`
+- **Author**: Tushar Jain (https://tusharjain.in)
+- **License**: MIT (100% Free Open Source Software)
+
+---
+
+## Architecture & Safe Deployment Automation Flow
+
+```
++-------------------------------------------------------------------+
+| Developer Terminal OR AI Editor (Cursor, Claude, Antigravity)     |
+| Command: "npx deploymcp deploy" or "Deploy my website"            |
++-------------------------------------------------------------------+
+                                  |
+                       (Stdio RPC / Local CLI)
+                                  v
++-------------------------------------------------------------------+
+| Deploy MCP Local Automation Engine                                |
+| 1. Code Secret Guard: scan source for API keys & tracked .env     |
+| 2. Warn & Ask: move exposed keys to .env + harden .gitignore      |
+| 3. Platform Choice: Vercel / Cloudflare / GitHub / Netlify /      |
+|    Railway / Render                                               |
+| 4. Local Pre-Flight Build Dry-Run + Safe Git Push                 |
++-------------------------------------------------------------------+
+                                  |
+                     (Direct Encrypted Local HTTPS)
+                                  v
++-------------------------------------------------------------------+
+| Chosen Hosting Provider (Vercel, Cloudflare Pages, GitHub Pages,  |
+| Netlify, Railway, or Render) -> Live HTTPS URL + Domain Setup     |
++-------------------------------------------------------------------+
+```
+
+---
+
+## 25 Governed MCP Tools Specification
+
+### Multi-Platform Deployment & Updates
+1. `list_platforms` - Lists all 6 supported platforms, auth status, and saved project preference.
+2. `deploy_project` - Unified multi-platform deploy tool (prompts for platform choice if omitted).
+3. `update_and_deploy` - Safe git commit/push + pre-flight security check + build + redeploy.
+4. `smart_deploy` - Master deployment automation pipeline with status polling and error diagnosis.
+5. `deploy_to_vercel` - Direct Vercel deployment trigger.
+6. `get_deployment_status` - Queries live deployment status (`BUILDING`, `READY`, `ERROR`) across providers.
+7. `get_deployment_logs` - Fetches build and runtime logs from Vercel, Cloudflare Pages, Railway, or Render.
+8. `diagnose_build_failure` - Parses build logs and outputs structured repair instructions for AI auto-retry.
+
+### Code Secret Guard & Environment Isolation
+9. `security_audit` - Scans source code for hardcoded API keys/tokens, checks `.gitignore`, tracked `.env`, and client prefixes (redacted previews only).
+10. `fix_exposed_secrets` - Moves hardcoded keys into `.env`, replaces literals with `process.env.<KEY>`, updates `.env.example` and `.gitignore`, and untracks `.env`.
+11. `scan_env` - Scans local `.env` key names with complete value redaction.
+12. `compare_env` - Diffs local `.env` keys against the target hosting platform.
+13. `sync_env` - Transfers env vars directly to the target host over local HTTPS.
+14. `create_env_example` - Generates `.env.example` with secret values stripped.
+15. `validate_environment_variables` - Validates required environment variables.
+
+### Pre-Flight Validation & Git Safety
+16. `detect_project` - Detects framework (Next.js, Vite, React, Astro, Vue, Remix, Svelte) and package manager.
+17. `check_project` - Runs local dry-run compilation and scans for oversized files.
+18. `project_report` - Comprehensive pre-flight audit report.
+19. `git_status` - Checks git branch and uncommitted changes.
+20. `git_commit_and_push` - Safely stages, commits, and pushes changes.
+21. `check_env_leak` - Checks `git ls-files` for tracked `.env` files.
+
+### Cross-Platform Domains & Lifecycle
+22. `check_domain_availability` - Checks subdomain/domain availability across supported platforms.
+23. `manage_domain` - Binds or switches custom domains across Vercel, Cloudflare Pages, GitHub Pages (`CNAME`), Netlify, Railway, and Render.
+24. `delete_project` - Deletes a cloud project on any supported platform behind a mandatory native OS confirmation dialog.
+25. `check_for_updates` - Checks npm registry for newer `deploymcp` versions.
+
+---
+
+## CLI Command Reference
+- `npx deploymcp deploy` - Interactive wizard asking which platform to deploy to and executing the deployment.
+- `npx deploymcp update` - Safe secret scan, optional git push, rebuild, and redeploy.
+- `npx deploymcp domain` - Interactive cross-platform custom domain binding and switching.
+- `npx deploymcp setup` - Multi-platform token setup and default platform selection.
+- `npx deploymcp check` - Local pre-flight build and Code Secret Guard scan.
+- `npx deploymcp platforms` - Lists all 6 platforms and auth status.
+- `npx deploymcp version` - Displays installed CLI version.

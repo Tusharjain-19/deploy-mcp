@@ -1,0 +1,591 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-yellow: #E7BA05;
+    --brand-butter: #F6E3B8;
+    --brand-leaf: #6B9E5A;
+    --brand-brown: #906342;
+    --brand-black: #000000;
+
+    /* Legacy compatibility */
+    --burnt-orange: #E7BA05;
+    --warm-ivory: #F6E3B8;
+    --soft-black: #000000;
+  }
+
+  html {
+    scroll-behavior: auto;
+    overflow-x: clip;
+    background-color: #000000;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    background-color: #000000;
+    color: #F6E3B8;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code, pre {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* ==========================================================================
+   EDITORIAL RETRO POSTER & BRAND STYLES:
+   Yellow (#E7BA05), Butter (#F6E3B8), Leaf (#6B9E5A), Brown (#906342), Pure Black (#000000)
+   ========================================================================== */
+
+/* Background Grid in Butter */
+.bg-grid-ivory, .bg-grid-butter {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(246, 227, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(246, 227, 184, 0.05) 1px, transparent 1px);
+}
+
+/* Floating Capsule Pill Bar */
+.capsule-pill {
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(246, 227, 184, 0.2);
+  border-radius: 9999px;
+}
+
+/* Bold Poster Banner Card (Yellow with High Contrast Black Typography) */
+.poster-card-orange, .poster-card-yellow {
+  background-color: #E7BA05;
+  color: #000000;
+  border: 3px solid #000000;
+  box-shadow: 0 20px 50px -10px rgba(231, 186, 5, 0.5);
+}
+
+/* Pure Black Cards with Butter Border */
+.card-soft-black {
+  background-color: #000000;
+  border: 1px solid rgba(246, 227, 184, 0.15);
+}
+
+.card-soft-black:hover {
+  border-color: #E7BA05;
+  box-shadow: 0 0 35px -5px rgba(231, 186, 5, 0.35);
+}
+
+/* Buttons in Signature Palette */
+.btn-burnt-orange, .btn-yellow {
+  background-color: #E7BA05;
+  color: #000000;
+  border: 2px solid #000000;
+  font-weight: 800;
+  box-shadow: 0 0 25px rgba(231, 186, 5, 0.45);
+  transition: all 0.2s ease;
+}
+
+.btn-burnt-orange:hover, .btn-yellow:hover {
+  background-color: #C79F04;
+  border-color: #000000;
+  box-shadow: 0 0 40px rgba(231, 186, 5, 0.7);
+}
+
+.btn-warm-ivory, .btn-butter {
+  background-color: #F6E3B8;
+  color: #000000;
+  border: 1px solid #F6E3B8;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.btn-warm-ivory:hover, .btn-butter:hover {
+  background-color: #FAF4E8;
+  box-shadow: 0 0 25px rgba(246, 227, 184, 0.5);
+}
+
+.btn-leaf {
+  background-color: #6B9E5A;
+  color: #000000;
+  border: 1px solid #6B9E5A;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.btn-leaf:hover {
+  background-color: #558246;
+  box-shadow: 0 0 25px rgba(107, 158, 90, 0.5);
+}
+
+.btn-brown {
+  background-color: #906342;
+  color: #F6E3B8;
+  border: 1px solid #906342;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.btn-brown:hover {
+  background-color: #785135;
+  box-shadow: 0 0 25px rgba(144, 99, 66, 0.5);
+}
+
+.btn-soft-black {
+  background-color: #000000;
+  color: #F6E3B8;
+  border: 1px solid rgba(246, 227, 184, 0.2);
+  transition: all 0.2s ease;
+}
+
+.btn-soft-black:hover {
+  border-color: #E7BA05;
+  color: #E7BA05;
+  background-color: #0A0A0A;
+}
+
+/* Custom Scrollbar in Signature Colors */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #906342;
+  border: 1px solid rgba(246, 227, 184, 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #E7BA05;
+}
+
+/* Selection Color */
+::selection {
+  background-color: #E7BA05;
+  color: #000000;
+}
+
+/* ==========================================================================
+   EDITORIAL RETRO POSTER EFFECTS:
+   Dot Grid, Brutalist Badges, Starbursts & Horizontal Track
+   ========================================================================== */
+
+/* Retro Dot Grid Canvas */
+.dot-grid {
+  background-color: transparent;
+  background-image: radial-gradient(circle, rgba(246, 227, 184, 0.22) 1.5px, transparent 1.5px);
+  background-size: 32px 32px;
+}
+
+.dot-grid-dense {
+  background-image: radial-gradient(circle, rgba(246, 227, 184, 0.15) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dot-grid-orange, .dot-grid-yellow {
+  background-image: radial-gradient(circle, rgba(231, 186, 5, 0.25) 1.5px, transparent 1.5px);
+  background-size: 32px 32px;
+}
+
+/* Angled Brutalist Floating Badges */
+.brutal-badge {
+  font-family: 'Space Grotesk', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 6px 14px;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0px #000000;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  user-select: none;
+}
+
+.brutal-badge:hover {
+  transform: translate(-2px, -2px) scale(1.04);
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.brutal-badge-orange, .brutal-badge-yellow {
+  background-color: #E7BA05;
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.brutal-badge-orange:hover, .brutal-badge-yellow:hover {
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.brutal-badge-leaf {
+  background-color: #6B9E5A;
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.brutal-badge-brown {
+  background-color: #906342;
+  color: #F6E3B8;
+  border-color: #000000;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.brutal-badge-butter {
+  background-color: #F6E3B8;
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.brutal-card {
+  border: 2px solid rgba(246, 227, 184, 0.2);
+  box-shadow: 6px 6px 0px #000000;
+  transition: all 0.25s ease;
+}
+
+.brutal-card:hover {
+  border-color: #E7BA05;
+  box-shadow: 8px 8px 0px #E7BA05;
+}
+
+/* Frame Canvas Viewport */
+.frame-slide {
+  width: 100vw;
+  min-width: 100vw;
+  height: 100vh;
+  flex-shrink: 0;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 1024px) {
+  .frame-slide {
+    height: auto;
+    min-height: 100vh;
+  }
+}
+
+/* Subtle Starburst Spin Animation */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+/* Tactile Grain Overlay */
+.grain-layer {
+  display: none;
+}
+
+/* Pixel Font Emulation for ASCII Terminal */
+.pixel-text-shadow {
+  text-shadow: 
+    2px 2px 0px #000,
+    -1px -1px 0px #000,
+    1px -1px 0px #000,
+    -1px 1px 0px #000,
+    0 0 16px rgba(231, 186, 5, 0.6);
+}
+
+/* Kinetic Stroke Typography */
+.stroke-text {
+  -webkit-text-stroke: 1.5px #F6E3B8;
+  color: transparent;
+}
+
+.stroke-text-orange, .stroke-text-yellow {
+  -webkit-text-stroke: 1.5px #E7BA05;
+  color: transparent;
+}
+
+.stroke-text-leaf {
+  -webkit-text-stroke: 1.5px #6B9E5A;
+  color: transparent;
+}
+
+.stroke-text-brown {
+  -webkit-text-stroke: 1.5px #906342;
+  color: transparent;
+}
+
+/* =========================================================
+   LIGHT MODE COLOR INVERSION THEME (html.light)
+   Inverts Obsidian #000000 <-> Warm Cream #FAF4E4 / #FFFDF7
+   and Butter #F6E3B8 <-> Deep Ink #111111 cleanly without
+   CSS filter (which would break sticky/fixed positioning).
+   ========================================================= */
+html.light {
+  background-color: #FAF4E4;
+  color-scheme: light;
+}
+
+html.light body {
+  background-color: #FAF4E4;
+  color: #111111;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #EFE5CC;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #C9BB96;
+  border-color: #EFE5CC;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #E7BA05;
+}
+
+/* Inverted Surface Backgrounds */
+html.light .bg-\[\#000000\] {
+  background-color: #FFFDF7 !important;
+}
+
+html.light .bg-\[\#000000\]\/95 {
+  background-color: rgba(255, 253, 247, 0.96) !important;
+}
+
+html.light .bg-\[\#000000\]\/90 {
+  background-color: rgba(255, 253, 247, 0.92) !important;
+}
+
+html.light .bg-\[\#050505\] {
+  background-color: #F4ECDA !important;
+}
+
+html.light .bg-\[\#050505\]\/60 {
+  background-color: rgba(244, 236, 218, 0.85) !important;
+}
+
+html.light .bg-\[\#0a0a0a\] {
+  background-color: #ECE1C5 !important;
+}
+
+html.light .bg-\[\#F6E3B8\] {
+  background-color: #111111 !important;
+  color: #FAF4E4 !important;
+}
+
+html.light .bg-\[\#F6E3B8\]\/20 {
+  background-color: rgba(17, 17, 17, 0.14) !important;
+}
+
+html.light .bg-\[\#F6E3B8\]\/50 {
+  background-color: rgba(17, 17, 17, 0.45) !important;
+}
+
+html.light .hover\:bg-\[\#0a0a0a\]:hover {
+  background-color: #E3D6B3 !important;
+}
+
+/* Inverted Text Colors */
+html.light .text-\[\#F6E3B8\] {
+  color: #111111 !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/90 {
+  color: rgba(17, 17, 17, 0.9) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/85 {
+  color: rgba(17, 17, 17, 0.85) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/80 {
+  color: rgba(17, 17, 17, 0.8) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/75 {
+  color: rgba(17, 17, 17, 0.75) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/70 {
+  color: rgba(17, 17, 17, 0.7) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/60 {
+  color: rgba(17, 17, 17, 0.65) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/55 {
+  color: rgba(17, 17, 17, 0.6) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/50 {
+  color: rgba(17, 17, 17, 0.56) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/45 {
+  color: rgba(17, 17, 17, 0.52) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/40 {
+  color: rgba(17, 17, 17, 0.48) !important;
+}
+
+html.light .text-\[\#F6E3B8\]\/30 {
+  color: rgba(17, 17, 17, 0.38) !important;
+}
+
+/* High-Contrast Accent Text on Light Backgrounds */
+html.light .text-\[\#E7BA05\] {
+  color: #9A7200 !important;
+}
+
+html.light .text-\[\#6B9E5A\] {
+  color: #3B722A !important;
+}
+
+html.light .text-\[\#6B9E5A\]\/80 {
+  color: rgba(59, 114, 42, 0.85) !important;
+}
+
+html.light .text-\[\#6B9E5A\]\/60 {
+  color: rgba(59, 114, 42, 0.7) !important;
+}
+
+html.light .bg-\[\#F6E3B8\] .text-\[\#000000\],
+html.light .bg-\[\#F6E3B8\].text-\[\#000000\] {
+  color: #FAF4E4 !important;
+}
+
+/* Keep solid black text crisp inside yellow buttons/badges/cards */
+html.light .bg-\[\#E7BA05\] .text-\[\#000000\],
+html.light .bg-\[\#E7BA05\].text-\[\#000000\] {
+  color: #000000 !important;
+}
+
+/* Inverted Borders */
+html.light .border-\[\#F6E3B8\]\/10 {
+  border-color: rgba(17, 17, 17, 0.12) !important;
+}
+
+html.light .border-\[\#F6E3B8\]\/15 {
+  border-color: rgba(17, 17, 17, 0.16) !important;
+}
+
+html.light .border-\[\#F6E3B8\]\/20 {
+  border-color: rgba(17, 17, 17, 0.22) !important;
+}
+
+html.light .border-\[\#F6E3B8\]\/25 {
+  border-color: rgba(17, 17, 17, 0.26) !important;
+}
+
+html.light .border-\[\#F6E3B8\]\/30 {
+  border-color: rgba(17, 17, 17, 0.32) !important;
+}
+
+html.light .border-\[\#F6E3B8\]\/40 {
+  border-color: rgba(17, 17, 17, 0.42) !important;
+}
+
+/* Inverted Component Classes */
+html.light .capsule-pill {
+  background: #FFFDF7;
+  border-color: rgba(17, 17, 17, 0.18);
+  color: #111111;
+}
+
+html.light .capsule-pill:hover {
+  border-color: rgba(154, 114, 0, 0.55);
+}
+
+html.light .card-soft-black {
+  background-color: #FFFDF7;
+  border-color: rgba(17, 17, 17, 0.18);
+  color: #111111;
+}
+
+html.light .poster-card-cream {
+  background-color: #111111;
+  color: #FAF4E4;
+  border-color: #111111;
+}
+
+html.light .btn-soft-black {
+  background-color: #FFFDF7;
+  color: #111111;
+  border-color: #111111;
+}
+
+html.light .btn-soft-black:hover {
+  background-color: #E7BA05;
+  color: #000000;
+}
+
+html.light .btn-cream {
+  background-color: #111111;
+  color: #FAF4E4;
+  border-color: #111111;
+}
+
+html.light .btn-cream:hover {
+  background-color: #E7BA05;
+  color: #000000;
+}
+
+html.light .brutal-badge-dark {
+  background: #FFFDF7;
+  color: #111111;
+  border-color: rgba(17, 17, 17, 0.2);
+}
+
+html.light .brutal-card {
+  background: #FFFDF7;
+  border-color: rgba(17, 17, 17, 0.18);
+}
+
+html.light .dot-grid {
+  background-image: radial-gradient(rgba(17, 17, 17, 0.2) 1px, transparent 1px);
+}
+
+html.light .dot-grid-yellow {
+  background-image: radial-gradient(rgba(154, 114, 0, 0.25) 1px, transparent 1px);
+}
+
+html.light .pixel-text-shadow {
+  text-shadow:
+    2px 2px 0px #FFFDF7,
+    -1px -1px 0px #FFFDF7,
+    1px -1px 0px #FFFDF7,
+    -1px 1px 0px #FFFDF7,
+    0 0 12px rgba(231, 186, 5, 0.45);
+}
+
+html.light .stroke-text {
+  -webkit-text-stroke: 1.5px #111111;
+}
+
+html.light .stroke-text-yellow,
+html.light .stroke-text-orange {
+  -webkit-text-stroke: 1.5px #9A7200;
+}
+
+html.light .stroke-text-leaf {
+  -webkit-text-stroke: 1.5px #3B722A;
+}
+
+html.light .glass-panel {
+  background: #FFFDF7;
+  border-color: rgba(17, 17, 17, 0.16);
+}

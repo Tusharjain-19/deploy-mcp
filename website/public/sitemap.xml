@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+
+  <!-- Primary Landing Page: Multi-Platform Deployment Automation -->
+  <url>
+    <loc>https://deploymcp.vercel.app/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://deploymcp.vercel.app/og-image.png</image:loc>
+      <image:title>Deploy MCP - Multi-Platform Deployment Automation for Terminal and AI Editors</image:title>
+      <image:caption>Automate website deployments to Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, and Render directly from terminal or AI chat with zero secret leaks.</image:caption>
+    </image:image>
+  </url>
+
+  <!-- 6 Supported Hosting Platforms & Free-Tier Matrix -->
+  <url>
+    <loc>https://deploymcp.vercel.app/platforms</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <!-- Documentation & Multi-Platform Setup Hub -->
+  <url>
+    <loc>https://deploymcp.vercel.app/docs</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <!-- 25 Governed MCP Tools Suite & Deployment Automation API -->
+  <url>
+    <loc>https://deploymcp.vercel.app/tools</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <!-- Interactive Terminal Deployment Automation Simulator -->
+  <url>
+    <loc>https://deploymcp.vercel.app/terminal</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Code Secret Guard & Zero-Trust Security Architecture -->
+  <url>
+    <loc>https://deploymcp.vercel.app/security</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- About Developer: Tushar Jain (tusharjain.in) -->
+  <url>
+    <loc>https://deploymcp.vercel.app/developer</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+  </url>
+
+  <!-- Build Error Diagnosis & Recovery Showcase -->
+  <url>
+    <loc>https://deploymcp.vercel.app/error</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.70</priority>
+  </url>
+
+  <!-- AI / LLM Context Index (GEO / AEO Standard Manifest) -->
+  <url>
+    <loc>https://deploymcp.vercel.app/llms.txt</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <!-- AI / LLM Full Knowledge Specification -->
+  <url>
+    <loc>https://deploymcp.vercel.app/llms-full.txt</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+</urlset>

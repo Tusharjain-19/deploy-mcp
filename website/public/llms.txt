@@ -1,0 +1,41 @@
+# Deploy MCP
+
+> Multi-Platform Deployment Automation CLI & Model Context Protocol (MCP) Server
+> Deploy websites and full-stack apps in seconds to Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, and Render directly from your terminal or AI editor.
+
+## Executive Summary
+Deploy MCP is a 100% free, open-source deployment automation runtime built by Tushar Jain (https://tusharjain.in). It works both as an interactive terminal CLI (`npx deploymcp deploy`) and as a 25-tool Model Context Protocol (MCP) server for Cursor, Claude Desktop, Google Antigravity, VS Code, and Windsurf. Deploy MCP asks where you want to deploy, runs local build checks, protects secrets through Code Secret Guard, safely pushes code updates, switches custom domains, and diagnoses build failures automatically.
+
+- **Website**: https://deploymcp.vercel.app/
+- **Platforms Hub**: https://deploymcp.vercel.app/platforms
+- **Tools Explorer**: https://deploymcp.vercel.app/tools
+- **Documentation**: https://deploymcp.vercel.app/docs
+- **Developer Portfolio**: https://tusharjain.in (https://deploymcp.vercel.app/developer)
+- **GitHub**: https://github.com/Tusharjain-19/deploy-mcp
+- **NPM Package**: https://www.npmjs.com/package/deploymcp
+- **License**: MIT (100% Free & Open Source)
+- **Protocol**: Model Context Protocol (JSON-RPC over Stdio) + Interactive Node.js CLI
+
+## Supported Hosting Platforms (6 Free-Tier Hosts)
+1. **Vercel** (`*.vercel.app`) - Static & Serverless, env sync, 308 domain redirects
+2. **Cloudflare Pages** (`*.pages.dev`) - Unlimited static bandwidth & Pages Functions, env sync, custom domains
+3. **GitHub Pages** (`*.github.io`) - Isolated `gh-pages` branch publishing, automatic `CNAME` domain setup
+4. **Netlify** (`*.netlify.app`) - Static & serverless sites, env sync, custom domains
+5. **Railway** (`*.up.railway.app`) - Full-stack backends, containers, databases, custom domains
+6. **Render** (`*.onrender.com`) - Static sites, web services, deploy hooks, env sync, custom domains
+
+## Core Deployment Automation Capabilities
+- **Ask-First Multi-Platform Pipeline (`deploy_project` / `npx deploymcp deploy`)**: Asks which platform to deploy to in terminal or chat, verifies auth locally, builds, deploys, and prints your live HTTPS URL.
+- **Code Secret Guard (`security_audit` & `fix_exposed_secrets`)**: Scans source code for hardcoded API keys, checks git-tracked `.env` files, warns and asks confirmation before moving exposed keys to `.env`, replacing code with `process.env.<KEY>`, and hardening `.gitignore`.
+- **Safe Code Updates & Auto-Retry (`update_and_deploy` / `npx deploymcp update`)**: Checks secrets, commits/pushes cleanly, rebuilds, redeploys, and diagnoses build errors automatically.
+- **Cross-Platform Custom Domain Switching (`manage_domain` / `npx deploymcp domain`)**: Binds custom domains, updates GitHub Pages `CNAME` files, and sets 308 redirects.
+- **25 Governed MCP Tools**: Complete deployment automation lifecycle without proxy servers or SaaS fees.
+
+## Quick Setup
+```bash
+npx deploymcp setup
+npx deploymcp deploy
+```
+
+For the full 25-tool specification and parameter schemas, see:
+https://deploymcp.vercel.app/llms-full.txt

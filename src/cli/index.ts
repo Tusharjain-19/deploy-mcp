@@ -9,6 +9,7 @@ import { c } from "../utils/colors.js";
 import { getDefaultPlatform } from "../utils/config.js";
 import { getPlatformAuthStatuses } from "../providers/registry.js";
 import { projectReport } from "../tools/project-report.js";
+import { securityAudit } from "../tools/security-workflow.js";
 import { checkForUpdates } from "../utils/version-checker.js";
 
 function readPackageVersion(): string {
@@ -43,7 +44,7 @@ async function printPlatforms(): Promise<void> {
 async function runCheckCommand(): Promise<void> {
   const cwd = process.cwd();
   console.log(`\n  ${c.badge(" PRE-FLIGHT CHECK ", 231, 186, 5, 0, 0, 0)}  ${c.dim(cwd)}\n`);
-  const report = await projectReport(cwd);
+  const [report, audit] = await Promise.all([projectReport(cwd), securityAudit(cwd)]);
 
   console.log(`  ${c.gray("[*]")} ${c.bold("Framework:")}       ${c.brandButter(report.projectDetails.framework || "Unknown")}`);
   console.log(`  ${c.gray("[*]")} ${c.bold("Package Manager:")} ${c.brandButter(report.projectDetails.packageManager)}`);
@@ -59,6 +60,16 @@ async function runCheckCommand(): Promise<void> {
         : c.success("[OK] No leaked .env files")
     }`
   );
+  console.log(
+    `  ${c.gray("[*]")} ${c.bold("Code Secret Scan:")} ${
+      audit.exposedSecrets.length > 0
+        ? c.error(`[!] ${audit.exposedSecrets.length} hardcoded secret(s) detected`)
+        : c.success("[OK] 0 hardcoded API keys found")
+    }`
+  );
+  for (const s of audit.exposedSecrets) {
+    console.log(`      ${c.warn("->")} ${s.relativePath}:${s.line} (${s.keyName}: ${s.maskedPreview})`);
+  }
 
   if (report.buildCheck.warnings?.length) {
     console.log(`\n  ${c.warn("[!] Warnings:")}`);

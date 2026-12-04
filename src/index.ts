@@ -5,6 +5,7 @@ import { detectProject } from "./utils/framework-detector.js";
 import { checkProject } from "./tools/check-project.js";
 import { deployToVercel, getDeploymentStatus } from "./tools/deploy.js";
 import { listPlatformsTool, deployProject, updateAndDeploy } from "./tools/multi-deploy.js";
+import { securityAudit, fixExposedSecrets } from "./tools/security-workflow.js";
 import { getDeploymentLogs } from "./tools/logs.js";
 import { validateEnvironmentVariables, scanEnv, compareEnv, syncEnv, createEnvExample } from "./tools/env-vars.js";
 import { gitStatus, gitCommitAndPush, checkEnvLeak } from "./tools/git.js";
@@ -27,6 +28,36 @@ server.server.setRequestHandler(
   async () => {
     return {
       tools: [
+        {
+          name: "security_audit",
+          description: "Analyze source code for hardcoded API keys/secrets, check git-tracked .env files, verify .gitignore rules, and detect client-bundle secret exposure (returns redacted previews only).",
+          inputSchema: {
+            type: "object",
+            properties: {
+              projectPath: { type: "string", description: "Absolute path to the project" }
+            },
+            required: ["projectPath"]
+          } as any,
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false
+        },
+        {
+          name: "fix_exposed_secrets",
+          description: "Move hardcoded API keys from source files into local .env, replace literals with process.env.<KEY>, update .env.example and .gitignore, and untrack .env from Git. Only run after warning the user and receiving confirmation.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              projectPath: { type: "string", description: "Absolute path to the project" }
+            },
+            required: ["projectPath"]
+          } as any,
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false
+        },
         {
           name: "list_platforms",
           description: "List all supported deployment platforms (Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, Render) along with their authentication status and saved project preference.",
@@ -437,6 +468,23 @@ server.server.setRequestHandler(
         }
         return val.trim();
       };
+
+      if (name === "security_audit") {
+        const { projectPath } = args || {};
+        const validPath = requireStringParam("projectPath", projectPath);
+        const result = await securityAudit(validPath);
+        const text = result.aiWarningPrompt
+          ? result.aiWarningPrompt + "\n\n--- Audit Result ---\n" + JSON.stringify(result, null, 2)
+          : JSON.stringify(result, null, 2);
+        return { content: [{ type: "text", text }] };
+      }
+
+      if (name === "fix_exposed_secrets") {
+        const { projectPath } = args || {};
+        const validPath = requireStringParam("projectPath", projectPath);
+        const result = await fixExposedSecrets(validPath);
+        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+      }
 
       if (name === "list_platforms") {
         const { projectPath } = args || {};

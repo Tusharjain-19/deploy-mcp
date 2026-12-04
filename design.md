@@ -1,4 +1,4 @@
-# 🎨 Deploy MCP 2.0 Brand Design System & Specification
+# Deploy MCP 2.0 Brand Design System & Specification
 
 > **Master Brand Guidelines for Deploy MCP (Version 2.0)**  
 > Editorial Retro-Modernism • Organic Brutalism • Strict OLED Dark Mode • Zero-Emoji Unix Terminal
@@ -13,7 +13,7 @@ Deploy MCP 2.0 introduces an iconic visual identity inspired by high-end publica
 1. **Rejection of Generic SaaS Tropes**: No generic cyan, electric purple gradients, or cool blue-gray tones. The identity is tactile, physical, warm, and grounded.
 2. **Strict OLED Pure Black Dark Mode**: Dark mode canvas is strictly `#000000`. No slate `#0f172a`, obsidian `#111114`, or dark navy `#0d1117`. Borders and cards sit directly on pure black using subtle brand borders (`#F6E3B8`/20 or `#E7BA05`/30).
 3. **Bespoke Hand-Crafted SVG Iconography**: No generic icon library dependencies (such as Lucide) for core brand marks. Completely free of 4-point starbursts, sparkle shapes, or generic star icons. All marks utilize precision isometric deployment prisms and nodes.
-4. **Zero-Emoji Terminal Standard**: CLI outputs completely eliminate emoji characters (`🚀`, `⚡`, `✅`, `👉`, `❌`, `🎉`), using clean, professional Unix-grade ASCII status markers (`[OK]`, `[ERROR]`, `[!]`, `->`).
+4. **Zero-Emoji Terminal Standard**: CLI outputs completely eliminate all emoji characters, using clean, professional Unix-grade ASCII status markers (`[OK]`, `[ERROR]`, `[!]`, `->`).
 5. **Documentation-First Versioning**: Version designation (**Version 2.0**) belongs strictly within technical documentation (`design.md`, `README.md`, `DocsModal`, `DocsPage`), keeping the daily user interface and CLI startup banners clean and clutter-free.
 6. **Tangible Tactile Brutalism**: Hard-edged offset shadows (`shadow-[4px_4px_0px_#000000]` / `shadow-[4px_4px_0px_#E7BA05]`), pill badges with bold borders, and kinetic runways.
 
@@ -113,5 +113,5 @@ The CLI startup banner is concise, uncluttered, and includes the official taglin
 - Do NOT use blue (`#0000ff`, `#3b82f6`), slate (`#0f172a`, `#1e293b`), or cyan (`#06b6d4`, `#00f0ff`).
 - Do NOT use dark gray or off-black (`#101010`, `#141414`, `#1a1a1a`) for main canvas backgrounds.
 - Do NOT use star/starburst/sparkle shapes as logo marks.
-- Do NOT use emoji characters (`🚀`, `⚡`, `✅`, `👉`, `❌`, `🎉`) in terminal CLI output.
+- Do NOT use emoji characters in terminal CLI output or UI components.
 - Do NOT clutter footer or UI badges with version numbers; keep version designation in documentation.

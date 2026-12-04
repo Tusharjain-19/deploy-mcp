@@ -9,6 +9,7 @@ import {
 import { detectProject } from "../utils/framework-detector.js";
 import { checkEnvLeak, gitCommitAndPush, gitStatus } from "../tools/git.js";
 import { checkDomainAvailability, manageDomain } from "../tools/domains.js";
+import { ensureSafeGitignore, fixExposedSecrets, securityAudit } from "../tools/security-workflow.js";
 import { checkForUpdates } from "../utils/version-checker.js";
 import {
   ALL_PLATFORMS,
@@ -66,11 +67,11 @@ export async function runDeployWizard(
     console.log(`  ${c.badge(" DEPLOY WIZARD ", 231, 186, 5, 0, 0, 0)}  ${c.bold("Interactive Multi-Platform Deployment")}`);
     console.log(`  ${c.gray("[*]")}  ${c.bold("Directory:")} ${c.dim(projectPath)}\n`);
 
-    // 1. Inspect project locally
-    const [detected, git, leak, savedProject, globalDefault, statuses] = await Promise.all([
+    // 1. Inspect project locally + run code secret & .env security audit
+    const [detected, git, audit, savedProject, globalDefault, statuses] = await Promise.all([
       detectProject(projectPath),
       gitStatus(projectPath),
-      checkEnvLeak(projectPath),
+      securityAudit(projectPath),
       getProjectConfig(projectPath),
       getDefaultPlatform(),
       getPlatformAuthStatuses(projectPath)
@@ -88,17 +89,43 @@ export async function runDeployWizard(
       );
     }
 
-    if (leak.leakDetected) {
-      console.log(
-        `\n  ${c.error("[ERROR]")} Tracked secret files detected in Git: ${c.bold(leak.trackedFiles.join(", "))}`
+    if (!audit.safeToDeploy || audit.gitignoreMissingEnv || audit.clientExposureWarnings.length > 0) {
+      console.log(`\n  ${c.error("[!] SECURITY WARNING:")} ${audit.summary}`);
+      for (const s of audit.exposedSecrets) {
+        console.log(
+          `    ${c.warn("->")} ${c.bold(`${s.relativePath}:${s.line}`)} [${s.secretType}] ${c.brandYellow(s.keyName)} (${s.maskedPreview})`
+        );
+      }
+      for (const tracked of audit.trackedEnvFiles) {
+        console.log(`    ${c.warn("->")} Git-tracked env file: ${c.bold(tracked)}`);
+      }
+      if (audit.gitignoreMissingEnv) {
+        console.log(`    ${c.warn("->")} .gitignore is missing .env rules`);
+      }
+      for (const w of audit.clientExposureWarnings) {
+        console.log(`    ${c.warn("->")} ${w}`);
+      }
+
+      const fixNow = await prompter.askWithDefault(
+        `\n  ${c.highlight("-> Fix exposed secrets (move to .env, update code & .gitignore)? (Y/n)")}`,
+        "y"
       );
-      const proceed = await prompter.ask(
-        `  ${c.warn("[?] Continue anyway? (y/N): ")}`
-      );
-      if (proceed.trim().toLowerCase() !== "y") {
-        console.log(`\n  ${c.warn("[!]")} Deployment aborted. Remove tracked .env files with 'git rm --cached .env'.\n`);
+      if (fixNow.toLowerCase() === "y" || fixNow.toLowerCase() === "yes") {
+        const fixRes = await fixExposedSecrets(projectPath);
+        console.log(`  ${c.success("[OK]")} ${fixRes.message}`);
+        for (const note of fixRes.notes) {
+          console.log(`  ${c.gray("->")} ${note}`);
+        }
+        if (fixRes.manualReviewRequired.length > 0) {
+          console.log(`  ${c.warn("[!]")} ${fixRes.manualReviewRequired.length} item(s) still require manual review before deploying.`);
+          return;
+        }
+      } else if (!audit.safeToDeploy) {
+        console.log(`\n  ${c.error("[ERROR]")} Deployment aborted to prevent secret exposure.\n`);
         return;
       }
+    } else {
+      console.log(`  ${c.gray("[*]")}  ${c.bold("Secret Scan:")}     ${c.success("[OK] 0 exposed API keys or tracked .env files")}`);
     }
 
     console.log(`\n  ${divider}\n`);
@@ -282,11 +309,24 @@ export async function runUpdateWizard(
     console.log(`  ${c.badge(" UPDATE & REDEPLOY ", 231, 186, 5, 0, 0, 0)}  ${c.bold("Push Code Updates Safely")}`);
     console.log(`  ${c.gray("[*]")}  ${c.bold("Directory:")} ${c.dim(projectPath)}\n`);
 
-    const [git, leak] = await Promise.all([gitStatus(projectPath), checkEnvLeak(projectPath)]);
-    if (leak.leakDetected) {
-      console.log(`  ${c.error("[ERROR]")} Tracked .env files detected in Git: ${leak.trackedFiles.join(", ")}`);
-      console.log(`  Remove them before updating and redeploying.\n`);
-      return;
+    const [git, audit] = await Promise.all([gitStatus(projectPath), securityAudit(projectPath)]);
+    if (!audit.safeToDeploy) {
+      console.log(`  ${c.error("[!] SECURITY WARNING:")} ${audit.summary}`);
+      for (const s of audit.exposedSecrets) {
+        console.log(`    ${c.warn("->")} ${s.relativePath}:${s.line} (${s.keyName}: ${s.maskedPreview})`);
+      }
+      const fixNow = await prompter.askWithDefault(
+        `  ${c.highlight("-> Fix exposed secrets before committing & pushing? (Y/n)")}`,
+        "y"
+      );
+      if (fixNow.toLowerCase() !== "y" && fixNow.toLowerCase() !== "yes") {
+        console.log(`  ${c.error("[ERROR]")} Update aborted to protect secrets.\n`);
+        return;
+      }
+      const fixRes = await fixExposedSecrets(projectPath);
+      console.log(`  ${c.success("[OK]")} ${fixRes.message}\n`);
+    } else if (audit.gitignoreMissingEnv) {
+      await ensureSafeGitignore(projectPath);
     }
 
     if (git.hasRepository && git.uncommittedChanges && git.uncommittedChanges > 0) {

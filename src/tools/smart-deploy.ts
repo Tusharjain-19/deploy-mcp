@@ -3,6 +3,7 @@ import { getDefaultPlatform, getProjectConfig, getVercelToken } from "../utils/c
 import { diagnoseBuildFailure } from "./diagnose.js";
 import { gitStatus } from "./git.js";
 import { deployProject } from "./multi-deploy.js";
+import { securityAudit } from "./security-workflow.js";
 import { normalizePlatform } from "../providers/registry.js";
 import type { DeployPlatform } from "../providers/types.js";
 
@@ -93,6 +94,17 @@ export async function smartDeploy(
         branch
       });
 
+      if (res.securityBlocked) {
+        return {
+          success: false,
+          failed: true,
+          platform: resolvedPlatform,
+          versionControlSummary,
+          aiInstruction: res.aiInstruction,
+          error: res.error
+        };
+      }
+
       if (res.success) {
         return {
           success: true,
@@ -115,6 +127,19 @@ export async function smartDeploy(
         versionControlSummary,
         aiInstruction: buildAiInstruction(diagnosis, errorLines, projectName),
         error: res.error
+      };
+    }
+
+    // For Vercel, also enforce security audit (code secret scan + .env tracking) before upload
+    const vercelAudit = await securityAudit(projectPath);
+    if (!vercelAudit.safeToDeploy) {
+      return {
+        success: false,
+        failed: true,
+        platform: "vercel",
+        versionControlSummary,
+        aiInstruction: vercelAudit.aiWarningPrompt,
+        error: vercelAudit.summary
       };
     }
 
@@ -177,7 +202,7 @@ export async function smartDeploy(
       };
     }
 
-    // 4. FAILURE path — auto-fetch logs and diagnose
+    // 4. FAILURE path: auto-fetch logs and diagnose
     let failureLogs: string[] = [];
     try {
       const events = await client.getDeploymentLogs(deploymentId);

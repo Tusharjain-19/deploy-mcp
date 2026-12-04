@@ -12,6 +12,7 @@ const MUTATION_TOOLS = new Set([
   "smart_deploy",
   "deploy_project",
   "update_and_deploy",
+  "fix_exposed_secrets",
   "deploy_to_vercel",
   "delete_project",
   "sync_env",

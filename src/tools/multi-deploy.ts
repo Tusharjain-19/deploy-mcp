@@ -5,6 +5,8 @@ import {
 } from "../utils/config.js";
 import { ValidationError } from "../utils/errors.js";
 import { checkEnvLeak, gitCommitAndPush, gitStatus } from "./git.js";
+import { ensureSafeGitignore, securityAudit } from "./security-workflow.js";
+import type { SecurityAuditResult } from "../utils/secret-scanner.js";
 import {
   ALL_PLATFORMS,
   getPlatformAuthStatuses,
@@ -63,6 +65,8 @@ export interface MultiDeployInput {
 export interface MultiDeployResult extends Partial<ProviderDeployResult> {
   success: boolean;
   needsPlatformSelection?: boolean;
+  securityBlocked?: boolean;
+  securityAudit?: SecurityAuditResult;
   availablePlatforms?: ListPlatformsResult["platforms"];
   aiInstruction?: string;
   error?: string;
@@ -108,14 +112,22 @@ export async function deployProject(input: MultiDeployInput): Promise<MultiDeplo
     };
   }
 
-  // Prevent accidental .env leak in git-tracked files
-  const leak = await checkEnvLeak(projectPath);
-  if (leak.leakDetected) {
+  // Security Gate: scan code for hardcoded API keys + tracked .env files before any upload
+  const audit = await securityAudit(projectPath);
+  if (!audit.safeToDeploy) {
     return {
       success: false,
       platform: resolvedPlatform,
-      error: `Tracked .env file(s) detected in Git: ${leak.trackedFiles.join(", ")}. Remove them with 'git rm --cached .env' before deploying.`
+      securityBlocked: true,
+      securityAudit: audit,
+      aiInstruction: audit.aiWarningPrompt,
+      error: audit.summary
     };
+  }
+
+  // Ensure .gitignore protects .env files if a git repo exists
+  if (audit.gitignoreMissingEnv) {
+    await ensureSafeGitignore(projectPath);
   }
 
   const result = await provider.deploy({
@@ -154,7 +166,22 @@ export interface UpdateAndDeployResult extends MultiDeployResult {
 export async function updateAndDeploy(input: UpdateAndDeployInput): Promise<UpdateAndDeployResult> {
   const { projectPath, autoCommit = false, commitMessage } = input;
 
-  // 1. Check .env leak before touching git/deploy
+  // 1. Security Gate: scan source code for hardcoded API keys & tracked .env BEFORE committing/pushing
+  const audit = await securityAudit(projectPath);
+  if (!audit.safeToDeploy) {
+    return {
+      success: false,
+      securityBlocked: true,
+      securityAudit: audit,
+      aiInstruction: audit.aiWarningPrompt,
+      error: audit.summary
+    };
+  }
+
+  if (audit.gitignoreMissingEnv) {
+    await ensureSafeGitignore(projectPath);
+  }
+
   const leak = await checkEnvLeak(projectPath);
   if (leak.leakDetected) {
     return {

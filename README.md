@@ -38,7 +38,7 @@
 
 ---
 
-## ⭐ Star This Project
+## Star This Project
 
 > **If you like Deploy MCP, please give it a star on GitHub!** It takes two seconds and directly supports the project's ongoing development.
 
@@ -48,7 +48,7 @@
 
 ## What is Deploy MCP?
 
-**Deploy MCP** is an enterprise-grade Model Context Protocol (MCP) server that empowers AI coding assistants—including **Cursor**, **VS Code**, **Antigravity**, **Windsurf**, and **Claude Desktop**—to autonomously validate, configure, environment-sync, and deploy web applications to Vercel in seconds.
+**Deploy MCP** is an enterprise-grade Model Context Protocol (MCP) server that empowers AI coding assistants, including **Cursor**, **VS Code**, **Antigravity**, **Windsurf**, and **Claude Desktop**, to autonomously validate, configure, environment-sync, and deploy web applications to Vercel in seconds.
 
 Rather than manually running builds, managing Vercel CLI logins, or copy-pasting environment variables across developer portals, simply ask your AI assistant:
 
@@ -234,7 +234,7 @@ Distributed under the **MIT License**. Free for commercial and open-source use. 
 
 [Website](https://tusharjain.in) • [Contact](https://tusharjain.in/contact) • [GitHub](https://github.com/Tusharjain-19)
 
-⭐ **If you find Deploy MCP helpful, please give it a star on GitHub!**
+**If you find Deploy MCP helpful, please give it a star on GitHub!**
 
 [![GitHub stars](https://img.shields.io/github/stars/Tusharjain-19/deploy-mcp?style=social)](https://github.com/Tusharjain-19/deploy-mcp)
 

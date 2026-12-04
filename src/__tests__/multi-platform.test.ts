@@ -1,3 +1,6 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   ALL_PLATFORMS,
@@ -167,24 +170,31 @@ describe("Multi-Platform MCP Tools", () => {
   });
 
   it("updateAndDeploy delegates cleanly through deployProject", async () => {
-    const cf = getProvider("cloudflare-pages");
-    vi.spyOn(cf, "isAuthenticated").mockResolvedValue(true);
-    vi.spyOn(cf, "deploy").mockResolvedValue({
-      success: true,
-      platform: "cloudflare-pages",
-      deploymentId: "demo-site",
-      deploymentUrl: "https://demo-site.pages.dev",
-      status: "READY"
-    });
-    vi.spyOn(configMod, "setProjectConfig").mockResolvedValue(undefined);
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "deploy-mcp-upd-"));
+    fs.writeFileSync(path.join(tmpDir, "package.json"), JSON.stringify({ name: "demo-site" }));
 
-    const res = await updateAndDeploy({
-      projectPath: process.cwd(),
-      projectName: "demo-site",
-      platform: "cloudflare-pages",
-      autoCommit: false
-    });
-    expect(res.success).toBe(true);
-    expect(res.deploymentUrl).toBe("https://demo-site.pages.dev");
+    try {
+      const cf = getProvider("cloudflare-pages");
+      vi.spyOn(cf, "isAuthenticated").mockResolvedValue(true);
+      vi.spyOn(cf, "deploy").mockResolvedValue({
+        success: true,
+        platform: "cloudflare-pages",
+        deploymentId: "demo-site",
+        deploymentUrl: "https://demo-site.pages.dev",
+        status: "READY"
+      });
+      vi.spyOn(configMod, "setProjectConfig").mockResolvedValue(undefined);
+
+      const res = await updateAndDeploy({
+        projectPath: tmpDir,
+        projectName: "demo-site",
+        platform: "cloudflare-pages",
+        autoCommit: false
+      });
+      expect(res.success).toBe(true);
+      expect(res.deploymentUrl).toBe("https://demo-site.pages.dev");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

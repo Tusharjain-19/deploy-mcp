@@ -283,14 +283,16 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'git_commit_and_push',
     category: 'git',
     categoryLabel: 'Git Safety & Control',
-    description: 'Stages modified files, generates formatted git commit, and pushes to configured upstream repository.',
+    description: 'Stages modified files, commits, pushes to GitHub, and optionally redeploys the live website (deployToPlatform: true) or prompts the AI to ask if the live site should be updated too.',
     readOnly: false,
     destructive: false,
     inputSchema: {
       projectPath: 'string (Absolute path to project directory)',
-      message: 'string (Commit message)'
+      message: 'string (Commit message)',
+      deployToPlatform: 'boolean (optional: redeploy live site right after GitHub push)',
+      platform: 'string (optional target platform)'
     },
-    exampleUsage: 'git_commit_and_push({ projectPath: "/projects/my-app", message: "feat: update UI" })'
+    exampleUsage: 'git_commit_and_push({ projectPath: "/projects/my-app", message: "feat: update UI", deployToPlatform: true })'
   },
   {
     id: 'deploy_to_vercel',

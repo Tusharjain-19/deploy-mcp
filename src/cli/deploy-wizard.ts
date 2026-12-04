@@ -345,11 +345,94 @@ export async function runUpdateWizard(
           console.log(`  ${c.error("[ERROR]")} Git push failed: ${pushRes.error}\n`);
           return;
         }
-        console.log(`  ${c.success("[OK]")} Committed & pushed (${pushRes.commitHash}).\n`);
+        console.log(`  ${c.success("[OK]")} Committed & pushed to GitHub (${pushRes.commitHash}).\n`);
       }
     }
 
     await runDeployWizard(projectPath, prompter);
+  } finally {
+    if (ownPrompter) {
+      prompter.close();
+    }
+  }
+}
+
+export async function runGitPushWizard(
+  targetPath: string = process.cwd(),
+  existingPrompter?: TerminalPrompter
+): Promise<void> {
+  const ownPrompter = !existingPrompter;
+  const prompter = existingPrompter || createPrompter();
+  const projectPath = path.resolve(targetPath);
+
+  try {
+    const updateInfo = await checkForUpdates();
+    if (ownPrompter) {
+      printBanner(updateInfo);
+    }
+
+    console.log(`  ${c.badge(" GIT PUSH & SYNC ", 231, 186, 5, 0, 0, 0)}  ${c.bold("Push to GitHub & Optionally Update Live Site")}`);
+    console.log(`  ${c.gray("[*]")}  ${c.bold("Directory:")} ${c.dim(projectPath)}\n`);
+
+    const [git, audit, savedProject, globalDefault] = await Promise.all([
+      gitStatus(projectPath),
+      securityAudit(projectPath),
+      getProjectConfig(projectPath),
+      getDefaultPlatform()
+    ]);
+
+    if (!git.hasRepository) {
+      console.log(`  ${c.error("[ERROR]")} No .git repository found in ${projectPath}\n`);
+      return;
+    }
+
+    if (!audit.safeToDeploy) {
+      console.log(`  ${c.error("[!] SECURITY WARNING:")} ${audit.summary}`);
+      for (const s of audit.exposedSecrets) {
+        console.log(`    ${c.warn("->")} ${s.relativePath}:${s.line} (${s.keyName}: ${s.maskedPreview})`);
+      }
+      const fixNow = await prompter.askWithDefault(
+        `  ${c.highlight("-> Fix exposed secrets before pushing to GitHub? (Y/n)")}`,
+        "y"
+      );
+      if (fixNow.toLowerCase() !== "y" && fixNow.toLowerCase() !== "yes") {
+        console.log(`  ${c.error("[ERROR]")} Push aborted to protect secrets.\n`);
+        return;
+      }
+      const fixRes = await fixExposedSecrets(projectPath);
+      console.log(`  ${c.success("[OK]")} ${fixRes.message}\n`);
+    } else if (audit.gitignoreMissingEnv) {
+      await ensureSafeGitignore(projectPath);
+    }
+
+    const msg =
+      git.uncommittedChanges && git.uncommittedChanges > 0
+        ? await prompter.askWithDefault(
+            `  ${c.highlight("-> Commit message for GitHub push")}`,
+            git.suggestedCommitMessage || "feat: update project"
+          )
+        : "chore: push pending commits";
+
+    const pushRes = await gitCommitAndPush(projectPath, msg);
+    if (!pushRes.success) {
+      console.log(`  ${c.error("[ERROR]")} Git push failed: ${pushRes.error}\n`);
+      return;
+    }
+
+    console.log(`  ${c.success("[OK]")} Pushed to GitHub (${pushRes.commitHash}).\n`);
+
+    const targetPlatform = savedProject?.platform || globalDefault;
+    const platformHint = targetPlatform ? getProvider(targetPlatform).info.displayName : "your hosting platform";
+    const updateChoice = await prompter.askWithDefault(
+      `  ${c.highlight(`-> Code pushed to GitHub. Do you also want to update the live website on ${platformHint}? (Y/n)`)}`,
+      "y"
+    );
+
+    if (updateChoice.toLowerCase() === "y" || updateChoice.toLowerCase() === "yes") {
+      await runDeployWizard(projectPath, prompter);
+    } else {
+      console.log(`  ${c.gray("->")} GitHub updated. Skipped live website redeploy.\n`);
+    }
   } finally {
     if (ownPrompter) {
       prompter.close();

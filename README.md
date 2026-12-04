@@ -188,9 +188,10 @@ Run interactive deployment and diagnostics directly from your terminal ([src/cli
 
 | Command | Purpose |
 | ------- | ------- |
-| `npx deploymcp` | Launches interactive 6-option TTY launcher menu (when run without args in a terminal) |
+| `npx deploymcp` | Launches interactive 7-option TTY launcher menu (when run without args in a terminal) |
 | `npx deploymcp deploy [path]` | Interactive deployment wizard across all 6 supported platforms |
 | `npx deploymcp update [path]` | Interactive update, git commit/push, and redeploy workflow |
+| `npx deploymcp push [path]` | Securely commits/pushes to GitHub and asks whether to also update the live website |
 | `npx deploymcp domain [path]` | Interactive custom domain availability, assignment, and redirect wizard |
 | `npx deploymcp setup` | Guided setup wizard for platform API tokens, default host, and IDE JSON snippets |
 | `npx deploymcp check` | Runs local framework detection, build dry-run, `.env` leak check, and Code Secret Guard scan |
@@ -243,7 +244,7 @@ Every tool registered in [src/index.ts](src/index.ts) ships with explicit MCP sa
 | Tool Name | Access | Implementation | Description |
 | --------- | ------ | -------------- | ----------- |
 | `git_status` | Read-Only | [src/tools/git.ts](src/tools/git.ts) | Inspects working tree cleanliness, active branch, and pending commits |
-| `git_commit_and_push` | Write | [src/tools/git.ts](src/tools/git.ts) | Stages, commits, and pushes project updates safely to remote |
+| `git_commit_and_push` | Write | [src/tools/git.ts](src/tools/git.ts) | Commits and pushes to GitHub; optionally redeploys to the saved hosting platform (`deployToPlatform: true`) or prompts to ask the user whether to update the live website |
 | `check_env_leak` | Read-Only | [src/tools/git.ts](src/tools/git.ts) | Checks `git ls-files` to catch accidentally tracked `.env` files prior to push/deploy |
 | `check_domain_availability` | Read-Only | [src/tools/domains.ts](src/tools/domains.ts) | Verifies domain availability and suggests clean alternatives |
 | `manage_domain` | Write | [src/tools/domains.ts](src/tools/domains.ts) | Binds custom domains, configures DNS targets, and switches redirects across supported hosts |

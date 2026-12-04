@@ -368,10 +368,26 @@ server.server.setRequestHandler(
         },
         {
           name: "git_commit_and_push",
-          description: "Commit and push changes to git",
+          description: "Commit and push changes to GitHub. Optionally also deploy/update the live website on the project's hosting platform (set deployToPlatform: true), or return an instruction so the AI asks the user whether to also update the live website.",
           inputSchema: {
             type: "object",
-            properties: { projectPath: { type: "string" }, message: { type: "string" } },
+            properties: {
+              projectPath: { type: "string", description: "Absolute path to the project" },
+              message: { type: "string", description: "Git commit message" },
+              deployToPlatform: {
+                type: "boolean",
+                description: "Set true to also deploy/update the live website on the hosting platform right after pushing to GitHub. When omitted, prompts the AI to ask the user if they want the live website updated."
+              },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"],
+                description: "Optional target hosting platform for post-push deploy"
+              },
+              projectName: { type: "string", description: "Optional site/project name if deploying after push" },
+              outputDir: { type: "string", description: "Optional build output directory" },
+              buildCommand: { type: "string", description: "Optional custom build command" },
+              branch: { type: "string", description: "Optional target branch for Git-based hosts" }
+            },
             required: ["projectPath", "message"]
           } as any,
           readOnlyHint: false,
@@ -672,10 +688,17 @@ server.server.setRequestHandler(
       }
 
       if (name === "git_commit_and_push") {
-        const { projectPath, message } = args || {};
+        const { projectPath, message, deployToPlatform, platform, projectName, outputDir, buildCommand, branch } = args || {};
         const validPath = requireStringParam("projectPath", projectPath);
         const validMsg = requireStringParam("message", message);
-        const result = await gitCommitAndPush(validPath, validMsg);
+        const result = await gitCommitAndPush(validPath, validMsg, {
+          deployToPlatform: Boolean(deployToPlatform),
+          platform: typeof platform === "string" ? platform : undefined,
+          projectName: typeof projectName === "string" ? projectName : undefined,
+          outputDir: typeof outputDir === "string" ? outputDir : undefined,
+          buildCommand: typeof buildCommand === "string" ? buildCommand : undefined,
+          branch: typeof branch === "string" ? branch : undefined
+        });
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 

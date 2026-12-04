@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { runSetup } from "./setup.js";
-import { runDeployWizard, runDomainWizard, runUpdateWizard } from "./deploy-wizard.js";
+import { runDeployWizard, runDomainWizard, runGitPushWizard, runUpdateWizard } from "./deploy-wizard.js";
 import { createPrompter, printBanner } from "./prompt.js";
 import { c } from "../utils/colors.js";
 import { getDefaultPlatform } from "../utils/config.js";
@@ -94,29 +94,32 @@ async function runInteractiveMenu(): Promise<void> {
     console.log(`  ${c.bold(c.brandYellow("[?] What would you like to do?"))} \n`);
     console.log(`    ${c.brandYellow("1.")} ${c.bold("Deploy project")}        ${c.dim("(Choose Vercel, Cloudflare, GitHub Pages, Netlify, Railway, Render)")}`);
     console.log(`    ${c.brandYellow("2.")} ${c.bold("Update & redeploy")}     ${c.dim("(Commit/push changes safely and redeploy)")}`);
-    console.log(`    ${c.brandYellow("3.")} ${c.bold("Manage custom domain")}  ${c.dim("(Bind, switch, or redirect domains on any platform)")}`);
-    console.log(`    ${c.brandYellow("4.")} ${c.bold("Setup platforms")}       ${c.dim("(Configure API tokens & default platform)")}`);
-    console.log(`    ${c.brandYellow("5.")} ${c.bold("Check readiness")}       ${c.dim("(Pre-flight build, git & secret scan)")}`);
-    console.log(`    ${c.brandYellow("6.")} ${c.bold("List platforms")}        ${c.dim("(Show auth status for all 6 platforms)")}`);
+    console.log(`    ${c.brandYellow("3.")} ${c.bold("Push to GitHub (+ ask)")} ${c.dim("(Commit/push to GitHub & ask whether to update live site)")}`);
+    console.log(`    ${c.brandYellow("4.")} ${c.bold("Manage custom domain")}  ${c.dim("(Bind, switch, or redirect domains on any platform)")}`);
+    console.log(`    ${c.brandYellow("5.")} ${c.bold("Setup platforms")}       ${c.dim("(Configure API tokens & default platform)")}`);
+    console.log(`    ${c.brandYellow("6.")} ${c.bold("Check readiness")}       ${c.dim("(Pre-flight build, git & secret scan)")}`);
+    console.log(`    ${c.brandYellow("7.")} ${c.bold("List platforms")}        ${c.dim("(Show auth status for all 6 platforms)")}`);
 
     const choice = await prompter.askWithDefault(
-      `\n  ${c.highlight("-> Select option (1-6)")}`,
-      defaultChoice === "1" ? "1" : "4"
+      `\n  ${c.highlight("-> Select option (1-7)")}`,
+      defaultChoice === "1" ? "1" : "5"
     );
 
     if (choice === "1" || choice.toLowerCase() === "deploy") {
       await runDeployWizard(process.cwd(), prompter);
     } else if (choice === "2" || choice.toLowerCase() === "update") {
       await runUpdateWizard(process.cwd(), prompter);
-    } else if (choice === "3" || choice.toLowerCase() === "domain") {
+    } else if (choice === "3" || choice.toLowerCase() === "push") {
+      await runGitPushWizard(process.cwd(), prompter);
+    } else if (choice === "4" || choice.toLowerCase() === "domain") {
       await runDomainWizard(process.cwd(), prompter);
-    } else if (choice === "4" || choice.toLowerCase() === "setup") {
+    } else if (choice === "5" || choice.toLowerCase() === "setup") {
       await runSetup(prompter);
-    } else if (choice === "5" || choice.toLowerCase() === "check") {
+    } else if (choice === "6" || choice.toLowerCase() === "check") {
       prompter.close();
       await runCheckCommand();
       return;
-    } else if (choice === "6" || choice.toLowerCase() === "platforms") {
+    } else if (choice === "7" || choice.toLowerCase() === "platforms") {
       prompter.close();
       await printPlatforms();
       return;
@@ -135,6 +138,8 @@ if (cmd === "deploy") {
   runDeployWizard(args[1] || process.cwd()).catch(console.error);
 } else if (cmd === "update") {
   runUpdateWizard(args[1] || process.cwd()).catch(console.error);
+} else if (cmd === "push") {
+  runGitPushWizard(args[1] || process.cwd()).catch(console.error);
 } else if (cmd === "domain") {
   runDomainWizard(args[1] || process.cwd()).catch(console.error);
 } else if (cmd === "setup") {

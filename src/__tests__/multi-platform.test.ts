@@ -11,6 +11,7 @@ import {
 import { extractUrl, slugifyProjectName } from "../providers/helpers.js";
 import { deployProject, listPlatformsTool, updateAndDeploy } from "../tools/multi-deploy.js";
 import { checkDomainAvailability, formatDomainName, manageDomain } from "../tools/domains.js";
+import { buildPostPushWebsiteFollowUp } from "../tools/git.js";
 import { syncEnv } from "../tools/env-vars.js";
 import { ProviderApiError, ValidationError } from "../utils/errors.js";
 import * as configMod from "../utils/config.js";
@@ -196,5 +197,34 @@ describe("Multi-Platform MCP Tools", () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("buildPostPushWebsiteFollowUp prompts to update live website when a platform is saved", async () => {
+    vi.spyOn(configMod, "getProjectConfig").mockResolvedValue({
+      platform: "cloudflare-pages",
+      projectName: "demo-site",
+      url: "https://demo-site.pages.dev"
+    });
+    vi.spyOn(configMod, "getDefaultPlatform").mockResolvedValue(null);
+    const cf = getProvider("cloudflare-pages");
+    vi.spyOn(cf, "isAuthenticated").mockResolvedValue(true);
+
+    const followUp = await buildPostPushWebsiteFollowUp(process.cwd(), "abc1234");
+    expect(followUp.askUserToUpdateWebsite).toBe(true);
+    expect(followUp.configuredPlatform?.platform).toBe("cloudflare-pages");
+    expect(followUp.configuredPlatform?.authenticated).toBe(true);
+    expect(followUp.aiInstruction).toContain("Do you want me to also update and deploy the live website");
+    expect(followUp.aiInstruction).toContain("Cloudflare Pages");
+  });
+
+  it("buildPostPushWebsiteFollowUp asks user whether to deploy when no platform is configured", async () => {
+    vi.spyOn(configMod, "getProjectConfig").mockResolvedValue(null);
+    vi.spyOn(configMod, "getDefaultPlatform").mockResolvedValue(null);
+
+    const followUp = await buildPostPushWebsiteFollowUp(process.cwd(), "def5678");
+    expect(followUp.askUserToUpdateWebsite).toBe(true);
+    expect(followUp.configuredPlatform).toBeNull();
+    expect(followUp.aiInstruction).toContain("Ask the user");
+    expect(followUp.aiInstruction).toContain("deploy or update the live website");
   });
 });

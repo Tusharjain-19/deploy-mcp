@@ -10,6 +10,8 @@ const DEFAULT_READ_LIMIT: ToolLimitConfig = { maxRequests: 30, windowMs: 60_000 
 
 const MUTATION_TOOLS = new Set([
   "smart_deploy",
+  "deploy_project",
+  "update_and_deploy",
   "deploy_to_vercel",
   "delete_project",
   "sync_env",

@@ -13,6 +13,10 @@
     "build:all": "tsc && npm --prefix website run build",
     "dev": "tsx src/index.ts",
     "setup": "tsx src/cli/index.ts setup",
+    "deploy": "tsx src/cli/index.ts deploy",
+    "update": "tsx src/cli/index.ts update",
+    "domain": "tsx src/cli/index.ts domain",
+    "platforms": "tsx src/cli/index.ts platforms",
     "test": "vitest run"
   },
   "allowScripts": {

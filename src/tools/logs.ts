@@ -1,15 +1,37 @@
 import { getVercelClient } from "../vercel/client.js";
+import { getProvider, normalizePlatform } from "../providers/registry.js";
 
 export interface LogResult {
   success: boolean;
+  platform?: string;
   logs?: string[];
   error?: string;
   errorMessage?: string;
 }
 
 export async function getDeploymentLogs(
-  projectName: string
+  projectName: string,
+  platform?: string,
+  projectPath?: string
 ): Promise<LogResult> {
+  if (platform) {
+    const resolved = normalizePlatform(platform);
+    if (!resolved) {
+      return { success: false, error: `Unsupported platform '${platform}'.` };
+    }
+    if (resolved !== "vercel") {
+      const provider = getProvider(resolved);
+      if (!provider.getLogs) {
+        return {
+          success: false,
+          platform: resolved,
+          error: `Log fetching is not supported by ${provider.info.displayName} API.`
+        };
+      }
+      return provider.getLogs(projectName, projectPath);
+    }
+  }
+
   try {
     const client = await getVercelClient();
     if (!client) {

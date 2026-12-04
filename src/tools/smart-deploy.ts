@@ -1,10 +1,14 @@
 import { getVercelClient } from "../vercel/client.js";
-import { getVercelToken } from "../utils/config.js";
+import { getDefaultPlatform, getProjectConfig, getVercelToken } from "../utils/config.js";
 import { diagnoseBuildFailure } from "./diagnose.js";
 import { gitStatus } from "./git.js";
+import { deployProject } from "./multi-deploy.js";
+import { normalizePlatform } from "../providers/registry.js";
+import type { DeployPlatform } from "../providers/types.js";
 
 export interface SmartDeployResult {
   success: boolean;
+  platform?: DeployPlatform;
   deploymentId?: string;
   deploymentUrl?: string;
   status?: string;
@@ -30,8 +34,9 @@ export interface SmartDeployResult {
 }
 
 /**
- * Smart Deploy: Deploys to Vercel, polls until terminal state,
- * inspects uncommitted git changes, and on failure automatically fetches logs + diagnoses the error
+ * Smart Deploy: Deploys to the chosen platform (Vercel, Cloudflare Pages, GitHub Pages,
+ * Netlify, Railway, or Render), polls until terminal state when supported,
+ * inspects uncommitted git changes, and on failure diagnoses the error
  * so the AI model can understand and fix it.
  *
  * Secret values are NEVER included in the response.
@@ -39,22 +44,13 @@ export interface SmartDeployResult {
 export async function smartDeploy(
   projectPath: string,
   projectName: string,
-  maxPollSeconds: number = 180
+  maxPollSeconds: number = 180,
+  platform?: string,
+  outputDir?: string,
+  buildCommand?: string,
+  branch?: string
 ): Promise<SmartDeployResult> {
   try {
-    const token = await getVercelToken();
-    if (!token) {
-      return {
-        success: false,
-        error: "Vercel not authenticated. Run 'npx deploy-mcp setup' first."
-      };
-    }
-
-    const client = await getVercelClient();
-    if (!client) {
-      return { success: false, error: "Failed to initialize Vercel client." };
-    }
-
     // 0. Inspect Git Status & Uncommitted Changes
     let versionControlSummary: SmartDeployResult["versionControlSummary"] = undefined;
     try {
@@ -69,6 +65,71 @@ export async function smartDeploy(
       }
     } catch {
       // Ignore git errors if directory isn't a git repo
+    }
+
+    // Resolve target platform (explicit -> project saved -> global default -> vercel)
+    let resolvedPlatform: DeployPlatform | null = null;
+    if (platform) {
+      resolvedPlatform = normalizePlatform(platform);
+      if (!resolvedPlatform) {
+        return {
+          success: false,
+          error: `Unsupported platform '${platform}'. Supported: vercel, cloudflare-pages, github-pages, netlify, railway, render.`
+        };
+      }
+    } else {
+      const saved = await getProjectConfig(projectPath);
+      resolvedPlatform = saved?.platform || (await getDefaultPlatform()) || "vercel";
+    }
+
+    // Route non-Vercel platforms through the multi-platform provider pipeline
+    if (resolvedPlatform !== "vercel") {
+      const res = await deployProject({
+        projectPath,
+        projectName,
+        platform: resolvedPlatform,
+        outputDir,
+        buildCommand,
+        branch
+      });
+
+      if (res.success) {
+        return {
+          success: true,
+          platform: resolvedPlatform,
+          deploymentId: res.deploymentId,
+          deploymentUrl: res.deploymentUrl,
+          status: res.status || "READY",
+          versionControlSummary
+        };
+      }
+
+      const errorLines = (res.error || "Deployment failed").split("\n").filter(Boolean);
+      const diagnosis = await diagnoseBuildFailure(errorLines);
+      return {
+        success: false,
+        failed: true,
+        platform: resolvedPlatform,
+        failureLogs: errorLines.slice(-50),
+        diagnosis,
+        versionControlSummary,
+        aiInstruction: buildAiInstruction(diagnosis, errorLines, projectName),
+        error: res.error
+      };
+    }
+
+    const token = await getVercelToken();
+    if (!token) {
+      return {
+        success: false,
+        platform: "vercel",
+        error: "Vercel not authenticated. Run 'npx deploymcp setup' first."
+      };
+    }
+
+    const client = await getVercelClient();
+    if (!client) {
+      return { success: false, platform: "vercel", error: "Failed to initialize Vercel client." };
     }
 
     // 1. Trigger the deployment

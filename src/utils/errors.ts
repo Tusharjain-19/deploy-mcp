@@ -64,6 +64,17 @@ export class VercelApiError extends DeployMcpError {
   }
 }
 
+export class ProviderApiError extends DeployMcpError {
+  constructor(platform: string, status: number, statusText: string, details?: any) {
+    super(
+      "ERR_PROVIDER_API_FAILURE",
+      `${platform} API returned status ${status}: ${statusText}`,
+      `Ensure your ${platform} credentials are valid. Run 'npx deploymcp setup' to re-authenticate.`,
+      { platform, status, statusText, providerResponse: details }
+    );
+  }
+}
+
 export class GitSafetyError extends DeployMcpError {
   constructor(message: string, leakedFiles: string[] = []) {
     super(

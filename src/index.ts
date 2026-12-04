@@ -4,6 +4,7 @@ import { z } from "zod";
 import { detectProject } from "./utils/framework-detector.js";
 import { checkProject } from "./tools/check-project.js";
 import { deployToVercel, getDeploymentStatus } from "./tools/deploy.js";
+import { listPlatformsTool, deployProject, updateAndDeploy } from "./tools/multi-deploy.js";
 import { getDeploymentLogs } from "./tools/logs.js";
 import { validateEnvironmentVariables, scanEnv, compareEnv, syncEnv, createEnvExample } from "./tools/env-vars.js";
 import { gitStatus, gitCommitAndPush, checkEnvLeak } from "./tools/git.js";
@@ -27,14 +28,86 @@ server.server.setRequestHandler(
     return {
       tools: [
         {
-          name: "smart_deploy",
-          description: "Deploy to Vercel with auto-polling. On failure, automatically fetches logs and diagnoses the error so the AI can fix it and redeploy.",
+          name: "list_platforms",
+          description: "List all supported deployment platforms (Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, Render) along with their authentication status and saved project preference.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              projectPath: { type: "string", description: "Optional absolute path to the project" }
+            }
+          } as any,
+          readOnlyHint: true,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false
+        },
+        {
+          name: "deploy_project",
+          description: "Deploy a project to any supported platform (vercel, cloudflare-pages, github-pages, netlify, railway, render). If platform is omitted and none is saved, returns available platforms so the AI can ask the user where to deploy.",
           inputSchema: {
             type: "object",
             properties: {
               projectPath: { type: "string", description: "Absolute path to the project" },
-              projectName: { type: "string", description: "Vercel project name" },
-              maxPollSeconds: { type: "number", description: "Max seconds to wait for deployment (default 180)" }
+              projectName: { type: "string", description: "Project / site name" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"],
+                description: "Target deployment platform"
+              },
+              outputDir: { type: "string", description: "Build output directory (e.g., dist, build, out)" },
+              buildCommand: { type: "string", description: "Custom build command" },
+              branch: { type: "string", description: "Target branch (e.g., gh-pages for GitHub Pages)" }
+            },
+            required: ["projectPath", "projectName"]
+          } as any,
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: true
+        },
+        {
+          name: "update_and_deploy",
+          description: "Safely commit/push updated code (optional) and redeploy to the project's chosen platform (Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, or Render), returning the live URL.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              projectPath: { type: "string", description: "Absolute path to the project" },
+              projectName: { type: "string", description: "Project / site name" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"],
+                description: "Target deployment platform (optional if saved for this project)"
+              },
+              autoCommit: { type: "boolean", description: "Commit and push uncommitted git changes before deploying" },
+              commitMessage: { type: "string", description: "Optional git commit message" },
+              outputDir: { type: "string" },
+              buildCommand: { type: "string" },
+              branch: { type: "string" }
+            },
+            required: ["projectPath", "projectName"]
+          } as any,
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: true
+        },
+        {
+          name: "smart_deploy",
+          description: "Deploy to the chosen platform (Vercel by default, or cloudflare-pages, github-pages, netlify, railway, render) with auto-polling and build error diagnosis.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              projectPath: { type: "string", description: "Absolute path to the project" },
+              projectName: { type: "string", description: "Project name" },
+              maxPollSeconds: { type: "number", description: "Max seconds to wait for deployment (default 180)" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"],
+                description: "Optional target platform (defaults to saved project platform, global default, or vercel)"
+              },
+              outputDir: { type: "string", description: "Build output directory for static hosts" },
+              buildCommand: { type: "string", description: "Custom build command" },
+              branch: { type: "string", description: "Target branch (e.g., gh-pages)" }
             },
             required: ["projectPath", "projectName"]
           } as any,
@@ -71,10 +144,17 @@ server.server.setRequestHandler(
         },
         {
           name: "delete_project",
-          description: "Permanently delete a Vercel project. Triggers a secure native OS prompt that the user MUST manually click to approve.",
+          description: "Permanently delete a project from Vercel, Cloudflare Pages, GitHub Pages, Netlify, Railway, or Render. Triggers a secure native OS prompt that the user MUST manually click to approve.",
           inputSchema: {
             type: "object",
-            properties: { projectName: { type: "string" } },
+            properties: {
+              projectName: { type: "string" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              },
+              projectPath: { type: "string" }
+            },
             required: ["projectName"]
           } as any,
           readOnlyHint: false,
@@ -97,10 +177,17 @@ server.server.setRequestHandler(
         },
         {
           name: "get_deployment_status",
-          description: "Check deployment status",
+          description: "Check deployment status on Vercel or another supported platform",
           inputSchema: {
             type: "object",
-            properties: { projectName: { type: "string" } },
+            properties: {
+              projectName: { type: "string" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              },
+              projectPath: { type: "string" }
+            },
             required: ["projectName"]
           } as any,
           readOnlyHint: true,
@@ -110,10 +197,17 @@ server.server.setRequestHandler(
         },
         {
           name: "get_deployment_logs",
-          description: "Get deployment logs for a project",
+          description: "Get deployment logs for a project on Vercel or another supported platform",
           inputSchema: {
             type: "object",
-            properties: { projectName: { type: "string" } },
+            properties: {
+              projectName: { type: "string" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              },
+              projectPath: { type: "string" }
+            },
             required: ["projectName"]
           } as any,
           readOnlyHint: true,
@@ -136,10 +230,17 @@ server.server.setRequestHandler(
         },
         {
           name: "compare_env",
-          description: "Compare local environment variables against Vercel",
+          description: "Compare local environment variables against the remote deployment platform",
           inputSchema: {
             type: "object",
-            properties: { projectPath: { type: "string" }, projectName: { type: "string" } },
+            properties: {
+              projectPath: { type: "string" },
+              projectName: { type: "string" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              }
+            },
             required: ["projectPath", "projectName"]
           } as any,
           readOnlyHint: true,
@@ -149,10 +250,19 @@ server.server.setRequestHandler(
         },
         {
           name: "sync_env",
-          description: "Safely sync missing environment variables to Vercel",
+          description: "Safely sync missing environment variables directly from local .env to the target platform over local HTTPS",
           inputSchema: {
             type: "object",
-            properties: { projectPath: { type: "string" }, projectName: { type: "string" }, keysToSync: { type: "array", items: { type: "string" } }, overwrite: { type: "boolean" } },
+            properties: {
+              projectPath: { type: "string" },
+              projectName: { type: "string" },
+              keysToSync: { type: "array", items: { type: "string" } },
+              overwrite: { type: "boolean" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              }
+            },
             required: ["projectPath", "projectName", "keysToSync"]
           } as any,
           readOnlyHint: false,
@@ -265,10 +375,17 @@ server.server.setRequestHandler(
         },
         {
           name: "check_domain_availability",
-          description: "Check if a domain or alias is available on Vercel. If unavailable, returns the top 2 best available alternative suggestions.",
+          description: "Check if a domain or subdomain is available on Vercel, Cloudflare Pages, Netlify, or another supported platform.",
           inputSchema: {
             type: "object",
-            properties: { domainName: { type: "string" } },
+            properties: {
+              domainName: { type: "string" },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              },
+              projectPath: { type: "string" }
+            },
             required: ["domainName"]
           } as any,
           readOnlyHint: true,
@@ -278,14 +395,19 @@ server.server.setRequestHandler(
         },
         {
           name: "manage_domain",
-          description: "Assign a new domain to a Vercel project, with options to remove or redirect (308) the old domain.",
+          description: "Assign or switch a custom domain on Vercel, Cloudflare Pages, GitHub Pages (CNAME), Netlify, Railway, or Render, with options to remove or redirect the old domain.",
           inputSchema: {
             type: "object",
             properties: {
               projectName: { type: "string" },
               newDomain: { type: "string" },
               oldDomain: { type: "string" },
-              oldDomainAction: { type: "string", enum: ["remove", "redirect"] }
+              oldDomainAction: { type: "string", enum: ["remove", "redirect"] },
+              platform: {
+                type: "string",
+                enum: ["vercel", "cloudflare-pages", "github-pages", "netlify", "railway", "render"]
+              },
+              projectPath: { type: "string" }
             },
             required: ["projectName", "newDomain"]
           } as any,
@@ -316,11 +438,63 @@ server.server.setRequestHandler(
         return val.trim();
       };
 
-      if (name === "smart_deploy") {
-        const { projectPath, projectName, maxPollSeconds } = args || {};
+      if (name === "list_platforms") {
+        const { projectPath } = args || {};
+        const result = await listPlatformsTool(typeof projectPath === "string" ? projectPath : undefined);
+        return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+      }
+
+      if (name === "deploy_project") {
+        const { projectPath, projectName, platform, outputDir, buildCommand, branch } = args || {};
         const validPath = requireStringParam("projectPath", projectPath);
         const validName = requireStringParam("projectName", projectName);
-        const result = await smartDeploy(validPath, validName, maxPollSeconds);
+        const result = await deployProject({
+          projectPath: validPath,
+          projectName: validName,
+          platform: typeof platform === "string" ? platform : undefined,
+          outputDir: typeof outputDir === "string" ? outputDir : undefined,
+          buildCommand: typeof buildCommand === "string" ? buildCommand : undefined,
+          branch: typeof branch === "string" ? branch : undefined
+        });
+        const text = result.aiInstruction
+          ? result.aiInstruction + "\n\n--- Full Result ---\n" + JSON.stringify(result, null, 2)
+          : JSON.stringify(result, null, 2);
+        return { content: [{ type: "text", text }] };
+      }
+
+      if (name === "update_and_deploy") {
+        const { projectPath, projectName, platform, autoCommit, commitMessage, outputDir, buildCommand, branch } = args || {};
+        const validPath = requireStringParam("projectPath", projectPath);
+        const validName = requireStringParam("projectName", projectName);
+        const result = await updateAndDeploy({
+          projectPath: validPath,
+          projectName: validName,
+          platform: typeof platform === "string" ? platform : undefined,
+          autoCommit: Boolean(autoCommit),
+          commitMessage: typeof commitMessage === "string" ? commitMessage : undefined,
+          outputDir: typeof outputDir === "string" ? outputDir : undefined,
+          buildCommand: typeof buildCommand === "string" ? buildCommand : undefined,
+          branch: typeof branch === "string" ? branch : undefined
+        });
+        const text = result.aiInstruction
+          ? result.aiInstruction + "\n\n--- Full Result ---\n" + JSON.stringify(result, null, 2)
+          : JSON.stringify(result, null, 2);
+        return { content: [{ type: "text", text }] };
+      }
+
+      if (name === "smart_deploy") {
+        const { projectPath, projectName, maxPollSeconds, platform, outputDir, buildCommand, branch } = args || {};
+        const validPath = requireStringParam("projectPath", projectPath);
+        const validName = requireStringParam("projectName", projectName);
+        const result = await smartDeploy(
+          validPath,
+          validName,
+          maxPollSeconds,
+          typeof platform === "string" ? platform : undefined,
+          typeof outputDir === "string" ? outputDir : undefined,
+          typeof buildCommand === "string" ? buildCommand : undefined,
+          typeof branch === "string" ? branch : undefined
+        );
         const text = result.failed && result.aiInstruction
           ? result.aiInstruction + "\n\n--- Full Result ---\n" + JSON.stringify(result, null, 2)
           : JSON.stringify(result, null, 2);
@@ -342,9 +516,13 @@ server.server.setRequestHandler(
       }
 
       if (name === "delete_project") {
-        const { projectName } = args || {};
+        const { projectName, platform, projectPath } = args || {};
         const validName = requireStringParam("projectName", projectName);
-        const result = await deleteProject(validName);
+        const result = await deleteProject(
+          validName,
+          typeof platform === "string" ? platform : undefined,
+          typeof projectPath === "string" ? projectPath : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
@@ -357,16 +535,24 @@ server.server.setRequestHandler(
       }
 
       if (name === "get_deployment_status") {
-        const { projectName } = args || {};
+        const { projectName, platform, projectPath } = args || {};
         const validName = requireStringParam("projectName", projectName);
-        const result = await getDeploymentStatus(validName);
+        const result = await getDeploymentStatus(
+          validName,
+          typeof platform === "string" ? platform : undefined,
+          typeof projectPath === "string" ? projectPath : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
       if (name === "get_deployment_logs") {
-        const { projectName } = args || {};
+        const { projectName, platform, projectPath } = args || {};
         const validName = requireStringParam("projectName", projectName);
-        const result = await getDeploymentLogs(validName);
+        const result = await getDeploymentLogs(
+          validName,
+          typeof platform === "string" ? platform : undefined,
+          typeof projectPath === "string" ? projectPath : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
@@ -378,21 +564,27 @@ server.server.setRequestHandler(
       }
 
       if (name === "compare_env") {
-        const { projectPath, projectName } = args || {};
+        const { projectPath, projectName, platform } = args || {};
         const validPath = requireStringParam("projectPath", projectPath);
         const validName = requireStringParam("projectName", projectName);
-        const result = await compareEnv(validPath, validName);
+        const result = await compareEnv(validPath, validName, typeof platform === "string" ? platform : undefined);
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
       if (name === "sync_env") {
-        const { projectPath, projectName, keysToSync, overwrite } = args || {};
+        const { projectPath, projectName, keysToSync, overwrite, platform } = args || {};
         const validPath = requireStringParam("projectPath", projectPath);
         const validName = requireStringParam("projectName", projectName);
         if (!Array.isArray(keysToSync)) {
           throw new ValidationError("keysToSync", "Must be an array of string key names.");
         }
-        const result = await syncEnv(validPath, validName, keysToSync, overwrite);
+        const result = await syncEnv(
+          validPath,
+          validName,
+          keysToSync,
+          overwrite,
+          typeof platform === "string" ? platform : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
@@ -454,18 +646,29 @@ server.server.setRequestHandler(
       }
 
       if (name === "check_domain_availability") {
-        const { domainName } = args || {};
+        const { domainName, platform, projectPath } = args || {};
         const validDomain = requireStringParam("domainName", domainName);
-        const result = await checkDomainAvailability(validDomain);
+        const result = await checkDomainAvailability(
+          validDomain,
+          typeof platform === "string" ? platform : undefined,
+          typeof projectPath === "string" ? projectPath : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 
       if (name === "manage_domain") {
-        const { projectName, newDomain, oldDomain, oldDomainAction } = args || {};
+        const { projectName, newDomain, oldDomain, oldDomainAction, platform, projectPath } = args || {};
         const validProject = requireStringParam("projectName", projectName);
         const validNewDomain = requireStringParam("newDomain", newDomain);
         const action = oldDomainAction === "remove" ? "remove" : "redirect";
-        const result = await manageDomain(validProject, validNewDomain, oldDomain, action);
+        const result = await manageDomain(
+          validProject,
+          validNewDomain,
+          oldDomain,
+          action,
+          typeof platform === "string" ? platform : undefined,
+          typeof projectPath === "string" ? projectPath : undefined
+        );
         return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
       }
 

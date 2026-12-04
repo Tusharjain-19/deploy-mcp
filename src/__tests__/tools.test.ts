@@ -31,9 +31,13 @@ vi.mock("../vercel/client.js", () => ({
   }))
 }));
 
-vi.mock("../utils/config.ts", () => ({
-  getVercelToken: vi.fn().mockResolvedValue("mock_token_12345")
-}));
+vi.mock("../utils/config.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../utils/config.js")>();
+  return {
+    ...actual,
+    getVercelToken: vi.fn().mockResolvedValue("mock_token_12345")
+  };
+});
 
 // Expected tools list with annotations
 const EXPECTED_TOOLS = [

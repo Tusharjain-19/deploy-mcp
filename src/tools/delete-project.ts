@@ -1,5 +1,6 @@
 import { getVercelClient } from "../vercel/client.js";
 import { getVercelToken } from "../utils/config.js";
+import { getProvider, normalizePlatform } from "../providers/registry.js";
 import { execSync } from "child_process";
 import os from "os";
 
@@ -54,9 +55,33 @@ function confirmNativePrompt(projectName: string): boolean {
 }
 
 export async function deleteProject(
-  projectName: string
+  projectName: string,
+  platform?: string,
+  projectPath?: string
 ): Promise<DeleteProjectResult> {
   try {
+    const resolvedPlatform = platform ? normalizePlatform(platform) : "vercel";
+    if (resolvedPlatform && resolvedPlatform !== "vercel") {
+      const provider = getProvider(resolvedPlatform);
+      if (!provider.deleteProject) {
+        return {
+          success: false,
+          message: `Project deletion is not supported for ${provider.info.displayName}.`
+        };
+      }
+      const confirmed = confirmNativePrompt(`${projectName} (${provider.info.displayName})`);
+      if (!confirmed) {
+        return {
+          success: false,
+          message: "User declined the deletion request in the native OS prompt."
+        };
+      }
+      const res = await provider.deleteProject(projectName, projectPath);
+      return {
+        success: res.success,
+        message: res.message || res.error || "Deletion completed."
+      };
+    }
     const token = await getVercelToken();
     if (!token) {
       return {

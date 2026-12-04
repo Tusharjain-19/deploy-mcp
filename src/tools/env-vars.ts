@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileExists, readFile } from "../utils/filesystem.js";
 import { getVercelClient } from "../vercel/client.js";
+import { getProvider, normalizePlatform } from "../providers/registry.js";
 
 // Basic Env Parsing (Doesn't rely on dotenv for MVP)
 function parseEnvContent(content: string): Record<string, string> {
@@ -74,7 +75,11 @@ export interface EnvDiffResult {
   };
 }
 
-export async function compareEnv(projectPath: string, projectName: string): Promise<EnvDiffResult> {
+export async function compareEnv(
+  projectPath: string,
+  projectName: string,
+  platform?: string
+): Promise<EnvDiffResult> {
   // Read local vars
   const envFiles = ['.env', '.env.local', '.env.production', '.env.development'];
   const localVars: Record<string, string> = {};
@@ -88,6 +93,39 @@ export async function compareEnv(projectPath: string, projectName: string): Prom
         localVars[k] = v;
       }
     }
+  }
+
+  const resolvedPlatform = platform ? normalizePlatform(platform) : "vercel";
+  if (resolvedPlatform && resolvedPlatform !== "vercel") {
+    const provider = getProvider(resolvedPlatform);
+    if (!provider.info.supportsEnvSync || !provider.listEnvKeys) {
+      throw new Error(`${provider.info.displayName} does not support remote runtime environment variable syncing.`);
+    }
+    const remoteRes = await provider.listEnvKeys(projectName);
+    if (!remoteRes.success) {
+      throw new Error(remoteRes.error || `Failed to read environment variables from ${provider.info.displayName}`);
+    }
+    const remoteKeys = new Set(remoteRes.keys);
+    const diff: EnvDiffResult["diff"] = [];
+    const allKeys = new Set([...Object.keys(localVars), ...remoteKeys]);
+    for (const key of allKeys) {
+      const hasLocal = key in localVars;
+      const hasRemote = remoteKeys.has(key);
+      diff.push({
+        key,
+        local: hasLocal ? "Exists" : "Missing",
+        vercel: hasRemote ? "Exists" : "Missing",
+        conflict: hasLocal && hasRemote
+      });
+    }
+    return {
+      diff,
+      summary: {
+        missingInVercel: diff.filter(d => d.local === "Exists" && d.vercel === "Missing").length,
+        configuredInVercel: diff.filter(d => d.vercel === "Exists").length,
+        conflicts: diff.filter(d => d.conflict).length
+      }
+    };
   }
 
   // Read vercel vars
@@ -138,10 +176,11 @@ export async function compareEnv(projectPath: string, projectName: string): Prom
 }
 
 export async function syncEnv(
-  projectPath: string, 
-  projectName: string, 
+  projectPath: string,
+  projectName: string,
   keysToSync: string[],
-  overwrite: boolean = false
+  overwrite: boolean = false,
+  platform?: string
 ): Promise<{ success: boolean; synced: string[]; skipped: string[]; error?: string }> {
   try {
     const envFiles = ['.env', '.env.local', '.env.production', '.env.development'];
@@ -156,6 +195,38 @@ export async function syncEnv(
           localVars[k] = v;
         }
       }
+    }
+
+    const resolvedPlatform = platform ? normalizePlatform(platform) : "vercel";
+    if (resolvedPlatform && resolvedPlatform !== "vercel") {
+      const provider = getProvider(resolvedPlatform);
+      if (!provider.info.supportsEnvSync || !provider.upsertEnvVar) {
+        return {
+          success: false,
+          synced: [],
+          skipped: keysToSync,
+          error: `${provider.info.displayName} does not support remote environment variable syncing.`
+        };
+      }
+      const existing = provider.listEnvKeys ? await provider.listEnvKeys(projectName) : { success: true, keys: [] };
+      const remoteKeys = new Set(existing.keys || []);
+      const synced: string[] = [];
+      const skipped: string[] = [];
+
+      for (const key of keysToSync) {
+        if (!localVars[key]) {
+          skipped.push(key);
+          continue;
+        }
+        if (remoteKeys.has(key) && !overwrite) {
+          skipped.push(key);
+          continue;
+        }
+        const ok = await provider.upsertEnvVar(projectName, key, localVars[key]);
+        if (ok) synced.push(key);
+        else skipped.push(key);
+      }
+      return { success: true, synced, skipped };
     }
 
     const client = await getVercelClient();
